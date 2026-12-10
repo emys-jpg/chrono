@@ -1,0 +1,17 @@
+{
+  "name": "Chrono Ultime",
+  "short_name": "Chrono",
+  "description": "Chrono de séance : force, EMOM, AMRAP, For Time, Tabata, benchmarks, mode équipe.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1920",
+  "theme_color": "#0c1920",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
