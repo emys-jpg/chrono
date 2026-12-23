@@ -867,8 +867,8 @@ function qBlock(sec,notes){
 function qEmomSets(title,low,body,int){const sl=body.map(l=>/^sets?\s+(\d+)\s*[-–]\s*(\d+)\s*[:\-–]\s*(.+)$/i.exec(l)).filter(Boolean);if(!sl.length)return null;
  return sl.map(m=>qEmom(title,low,[m[3]],+m[2]-+m[1]+1,int,(title||'EMOM')+' · séries '+m[1]+'-'+m[2])).filter(Boolean)}
 function qEmom(title,low,body,n,int,nm,mv){
- const rot=/alt/.test(low)||body.some(l=>/^(?:min(?:ute)?\s*\d+|odd|even|impairs?|pairs?)\s*[:\-–)]/i.test(l));
- const L=body.map(l=>l.replace(/^(?:min(?:ute)?\s*\d+|odd|even|impairs?|pairs?|[A-DÀ])\s*[:\-–)]\s*/i,'')).map(x=>/^(?:repos|rest)$/i.test(x)?'Repos':x).map(x=>/^cal(?:ories?)?\s+\S/i.test(x)?'Max cal '+x.replace(/^cal(?:ories?)?\s+/i,''):x).map(x=>/^amrap\s+sur\s+1\s*set/i.test(x)?'Max reps'+((mv||title)?' '+(mv||title):''):x).map(x=>/^[\d\-–+]+\s*(?:reps?|r[ée]p[a-zà-ÿ]*)?$/i.test(x)&&(mv||title)?x+' '+(mv||title):x);
+ const rot=/alt/.test(low)||body.some(l=>/^(?:min(?:ute)?\s*\d+\s*(?:[:\-–)]|\s(?=\S))|(?:odd|even|impairs?|pairs?)\s*[:\-–)])/i.test(l));
+ const L=body.map(l=>l.replace(/^(?:min(?:ute)?\s*\d+\s*[:\-–)]?|(?:odd|even|impairs?|pairs?|[A-DÀ])\s*[:\-–)])\s*/i,'')).map(x=>/^(?:repos|rest)$/i.test(x)?'Repos':x).map(x=>/^cal(?:ories?)?\s+\S/i.test(x)?'Max cal '+x.replace(/^cal(?:ories?)?\s+/i,''):x).map(x=>/^amrap\s+sur\s+1\s*set/i.test(x)?'Max reps'+((mv||title)?' '+(mv||title):''):x).map(x=>/^[\d\-–+]+\s*(?:reps?|r[ée]p[a-zà-ÿ]*)?$/i.test(x)&&(mv||title)?x+' '+(mv||title):x);
  if(!L.length)return null;
  return newBlock('emom',{name:nm||mv||title||'EMOM',n,int,style:rot?'rotate':'same',moves:L.join('\n')});
 }
@@ -930,7 +930,7 @@ function parseWod(text){
   if(pm&&cur.hdr!==null&&qHdr(pm[1])){const pre=cur.pre.slice();flush();cur.pre=pre;cur.hdr=pm[1];continue}
   if(cur.hdr!==null&&/amrap/i.test(cur.hdr)&&cur.body.length&&/^\d+\s*(?:rounds?|tours?)$/i.test(l)){(cur.extra=cur.extra||[]).push(l);continue}
   const seqL=cur.hdr!==null&&/^\d+\s*(?:rounds?|tours?)\s*$/i.test(cur.hdr)&&/^\d+\s*(?:rounds?|tours?)\s+(?!for\s*time|amrap|emom|rft)\S/i.test(l);
-  if(cur.hdr!==null&&cur.body.length&&/^\d+\s*(?:rounds?|tours?)$/i.test(l)&&/e\d?mom/i.test(cur.hdr)&&cur.body.some(x=>/^(?:min(?:ute)?\s*\d+)\s*[:\-–)]/i.test(x))){cur.body.push(l);continue}
+  if(cur.hdr!==null&&cur.body.length&&/^\d+\s*(?:rounds?|tours?)$/i.test(l)&&/e\d?mom/i.test(cur.hdr)&&cur.body.some(x=>/^min(?:ute)?\s*\d+\s*(?:[:\-–)]|\s(?=\S))/i.test(x))){cur.body.push(l);continue}
   if(qHdr(l)&&qRest(l)==null&&!seqL){if(cur.hdr!==null){const pre0=cur.pre.slice(),lt0=cur.lt;flush();if(pre0.length){cur.pre=pre0;cur.lt=lt0}}cur.hdr=l}
   else if(cur.hdr===null)cur.pre.push(l);else cur.body.push(l);
  }
