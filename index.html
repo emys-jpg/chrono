@@ -1550,7 +1550,7 @@ function setProg(label,cur,tot,warm=0){
  if(!label){box.hidden=true;UIP.k='';return}
  box.hidden=false;const k=label+'|'+cur+'|'+tot+'|'+warm;if(UIP.k===k)return;UIP.k=k;
  $('progBig').textContent=label;const dots=$('dots');dots.replaceChildren();
- if(tot>1&&tot<=24)for(let n=1;n<=tot;n++)dots.append(h('span',{class:'dot'+(n<cur?' done':n===cur?' cur':'')+(n<=warm?' warm':'')},String(n<=warm?n:n-warm)));
+ if(tot>1&&tot<=40)for(let n=1;n<=tot;n++)dots.append(h('span',{class:'dot'+(n<cur?' done':n===cur?' cur':'')+(n<=warm?' warm':'')},String(n<=warm?n:n-warm)));
 }
 const hideProg=()=>setProg('',0,0);
 function setCount(word,cur,tot){setProg(word+' '+cur+' / '+tot,cur,tot,0)}
@@ -1609,8 +1609,8 @@ function renderLine(bi,t){
  txt('activity',act);txt('round',s.round||b.name);txt('target',target);txt('next',next);
  if(b.k==='force'&&b.rows?.length)seriesProg(b,i,false);
  else if(b.k==='cardio')setCount('Tour',Math.min(b.tours,Math.floor(i/b.stations.length)+1),b.tours);
- else{const wk=P.steps.map((x,k)=>x.rest?-1:k).filter(k=>k>=0),done=wk.filter(k=>k<i).length,cur=s.rest?done+1:done+1;
-  if(wk.length>1)setProg((s.rest?'Ensuite · ':'')+(b.k==='emom'?(+b.int===60?'Minute ':'Intervalle '):b.k==='amrap'?'Manche ':'Round ')+Math.min(cur,wk.length)+' / '+wk.length,Math.min(cur,wk.length),wk.length)}
+ else{const wk=P.steps.map((x,k)=>x.rest&&b.k!=='emom'?-1:k).filter(k=>k>=0),done=wk.filter(k=>k<i).length,cur=s.rest?done+1:done+1;
+  if(wk.length>1)setProg((s.rest&&b.k!=='emom'?'Ensuite · ':'')+(b.k==='emom'?(+b.int===60?'Minute ':'Intervalle '):b.k==='amrap'?'Manche ':'Round ')+Math.min(cur,wk.length)+' / '+wk.length,Math.min(cur,wk.length),wk.length)}
  if(!$('prog').hidden)txt('round',(b.k==='tabata'||b.k==='interval')&&b.blocks.length>1?String(s.round||'').split(' · ')[0]:'');
  const rem=Math.ceil(s.sec-off);
  if(P.steps.length>1&&rem<=3&&rem!==UI.beat){if(!changed)signal('',520);UI.beat=rem}
