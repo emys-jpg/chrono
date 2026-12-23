@@ -216,9 +216,9 @@ function warmRows(b,w){const rows=[];for(const[f,r]of[[.5,5],[.7,3],[.85,2]]){co
 function pctRows(b){
  const ref=+b.ref||0,rows=[];
  for(const ln of String(b.pct||'').split(/\r?\n/)){
-  const m=/^\s*(\d+(?:\s*\+\s*\d+)*)\s*(?:reps?)?\s*[@x×à]\s*(\d+(?:[.,]\d+)?)\s*%?\s*(?:[\/·]\s*(\d+)(?::(\d+))?)?\s*$/i.exec(ln);if(!m)continue;
+  const m=/^\s*(\d+(?:\s*\+\s*\d+)*)\s*(?:reps?)?\s*[@x×à]\s*(\d+(?:[.,]\d+)?)\s*%?\s*(?:[\/·]\s*(\d+)(?::(\d+))?)?(?:\s*=\s*(\d+(?:[.,]\d+)?))?\s*$/i.exec(ln);if(!m)continue;
   const pc=parseFloat(m[2].replace(',','.')),ev=m[3]!=null?(+m[3]*60+(m[4]!=null?+m[4]:0)):(+b.every||150);
-  const cxs=m[1].replace(/\s+/g,''),rsum=cxs.split('+').reduce((a,c)=>a+ +c,0);rows.push({weight:rLoad(b,ref*pc/100),reps:rsum,cx:/\+/.test(cxs)?cxs:'',pct:pc,rest:Math.max(15,ev-(+b.workSec||30))});
+  const cxs=m[1].replace(/\s+/g,''),rsum=cxs.split('+').reduce((a,c)=>a+ +c,0);rows.push({weight:m[5]!=null?parseFloat(m[5].replace(',','.')):rLoad(b,ref*pc/100),reps:rsum,cx:/\+/.test(cxs)?cxs:'',pct:pc,rest:Math.max(15,ev-(+b.workSec||30))});
  }
  return rows;
 }
@@ -244,7 +244,7 @@ function buildRounds(b){
 function rebuildRows(b){
  if(b.rounds){buildRounds(b);return}
  const ref=+b.ref||0,n=clamp(Math.round(+b.sets)||1,1,50),wr_=+b.workReps||1;
- if(b.style==='pr'){const rm=+b.rm;b.rows=[[.5,5],[.7,3],[.85,rm],[.95,rm]].map(([p,r])=>({weight:rLoad(b,ref*p),reps:r}));b.rows.push({weight:rLoad(b,+b.goal),reps:rm})}
+ if(b.style==='pr'){const rm=+b.rm;if(b._ag!=null&&+b.goal===+b._ag){b.goal=ref+2.5;b._ag=b.goal}b.rows=[[.5,5],[.7,3],[.85,rm],[.95,rm]].map(([p,r])=>({weight:rLoad(b,ref*p),reps:r}));b.rows.push({weight:rLoad(b,+b.goal),reps:rm})}
  else if(b.style==='tech'){
   if(b.load==='reference'&&String(b.pct||'').trim()){const wk=pctRows(b);b.sets=wk.length;b.rows=[...(b.warm&&wk.length?warmRows(b,wk[0].weight):[]),...wk];b.timing='custom';return}
   if(b.load==='bw')b.rows=Array.from({length:n},()=>({weight:0,reps:wr_}));
@@ -798,8 +798,8 @@ function qBlock0(sec,notes){
  {const em=/^(.*?)[\s\-–:]*\b(every\s+\d.*)$/i.exec(hdr);if(em&&!/^every/i.test(hdr)){const bf=em[1].trim().replace(/[\s\-–:]+$/,'');if(bf&&!/^\d+\s*sets?$/i.test(bf))body=[bf,...body];hdr=em[2]}}
  {const ed=/^(e\d?mom\s*\d+(?:\s*min\w*)?)\s*[-–]\s*(\S.*)$/i.exec(hdr);if(ed){hdr=ed[1];body=[ed[2],...body]}}
  {const fm=/^(\d+\s+(?!rounds?\b|tours?\b).+?)\s+for\s*time\s*:?$/i.exec(hdr);if(fm){hdr='For time';body=[fm[1],...body]}}
- const ci=hdr.indexOf(':');let head=hdr;
- if(ci>0&&!/^\s*r\b/i.test(hdr)){head=hdr.slice(0,ci);const r=hdr.slice(ci+1).trim();if(r){if(/^\d+\s*(?:rounds?|tours?)/i.test(r))head=head+' '+r;else if(/^(?:amrap|emom|for\s*time)\s*\d|^\d+\s*min\s*(?:amrap|emom)|^every\s+\d/i.test(r))head=r;else{const pcs=qSplit(r);body=[...(pcs.every(x=>/^\d/.test(x))?pcs:[r]),...body]}}}
+ const ci=(()=>{let d=0;for(let k=0;k<hdr.length;k++){const c=hdr[k];if(c==='(')d++;else if(c===')')d=Math.max(0,d-1);else if(c===':'&&d===0)return k}return -1})();let head=hdr;
+ if(ci>0&&!/^\s*r\b/i.test(hdr)){head=hdr.slice(0,ci);const r=hdr.slice(ci+1).trim();if(r){if(/^\d+\s*(?:rounds?|tours?)/i.test(r)||(/e\d?mom|amrap/i.test(head)&&/^\d+\s*(?:min\w*|')\s*$/i.test(r)))head=head+' '+r;else if(/^(?:amrap|emom|for\s*time)\s*\d|^\d+\s*min\s*(?:amrap|emom)|^every\s+\d/i.test(r))head=r;else{const pcs=qSplit(r);body=[...(pcs.every(x=>/^\d/.test(x))?pcs:[r]),...body]}}}
  head=head.replace(/^(\d+)\s*-\s*(\d+)(?=\s*@)/,(a,b,c)=>{QRNG.push(a+' lu comme '+b+'×'+c);return b+'x'+c});
  head=head.replace(/(\d+)\s*[-–]\s*(\d+)(?=\s*(?:min|'|rounds?|tours?|sets?|s\b|[x×]))/gi,(a,b,c)=>{QRNG.push(a.replace(/\s+/g,''));return c});
  {const hm=/^(\d+\s*(?:rounds?|tours?))\s*(?:de|of|:|[x×])?\s+(?!for\b|cap\b|time\b|rft\b|amrap\b|emom\b|(?:repos|rest|r)\b\s*[=:])(\S.*)$/i.exec(head);if(hm){head=hm[1];body=[hm[2],...body]}}
@@ -817,7 +817,8 @@ function qBlock0(sec,notes){
  let m;
  if((m=/e(\d)?mom\s*(\d+)?\s*(min\w*|')?/i.exec(low))||(m=null)){
   const k=+(m[1]||1),N=+(m[2]||10),isMin=!!m[3]||k>1;
-  const n=isMin?Math.max(1,Math.round(N/k)):N;
+  let n=isMin?Math.max(1,Math.round(N/k)):N;
+  {const ri=body.findIndex(l=>/^\d+\s*(?:rounds?|tours?)$/i.test(l));if(ri>=0){const rd=+/\d+/.exec(body[ri])[0];body=body.filter((_,i)=>i!==ri);if(!m[2])n=rd*body.length}}
   return qEmomSets(title,low,body,60*k)||qEmom(title,low,body,n,60*k,undefined,mvName);
  }
  if(m=/every\s+(\d+(?:[.,]\d+)?)\s*(min\w*|'|s\w*)\s*(?:for|x|×|pendant)?\s*(\d+)?\s*(min\w*|'|rounds?|sets?|x)?/i.exec(low)){
@@ -867,25 +868,59 @@ function qEmomSets(title,low,body,int){const sl=body.map(l=>/^sets?\s+(\d+)\s*[-
  return sl.map(m=>qEmom(title,low,[m[3]],+m[2]-+m[1]+1,int,(title||'EMOM')+' · séries '+m[1]+'-'+m[2])).filter(Boolean)}
 function qEmom(title,low,body,n,int,nm,mv){
  const rot=/alt/.test(low)||body.some(l=>/^(?:min(?:ute)?\s*\d+|odd|even|impairs?|pairs?)\s*[:\-–)]/i.test(l));
- const L=body.map(l=>l.replace(/^(?:min(?:ute)?\s*\d+|odd|even|impairs?|pairs?|[A-DÀ])\s*[:\-–)]\s*/i,'')).map(x=>/^amrap\s+sur\s+1\s*set/i.test(x)?'Max reps'+((mv||title)?' '+(mv||title):''):x).map(x=>/^[\d\-–+]+\s*(?:reps?|r[ée]p[a-zà-ÿ]*)?$/i.test(x)&&(mv||title)?x+' '+(mv||title):x);
+ const L=body.map(l=>l.replace(/^(?:min(?:ute)?\s*\d+|odd|even|impairs?|pairs?|[A-DÀ])\s*[:\-–)]\s*/i,'')).map(x=>/^(?:repos|rest)$/i.test(x)?'Repos':x).map(x=>/^cal(?:ories?)?\s+\S/i.test(x)?'Max cal '+x.replace(/^cal(?:ories?)?\s+/i,''):x).map(x=>/^amrap\s+sur\s+1\s*set/i.test(x)?'Max reps'+((mv||title)?' '+(mv||title):''):x).map(x=>/^[\d\-–+]+\s*(?:reps?|r[ée]p[a-zà-ÿ]*)?$/i.test(x)&&(mv||title)?x+' '+(mv||title):x);
  if(!L.length)return null;
  return newBlock('emom',{name:nm||mv||title||'EMOM',n,int,style:rot?'rotate':'same',moves:L.join('\n')});
 }
 const qHdr=l=>Q_HDR.test(l)&&(l.split(/\s+/).length<=9||/^(?:e\d?mom|emom|amrap|tabata|for\s*time|every|\d)/i.test(l)||(l.split(/\s+/).length<=16&&/\bevery\s+\d+(?:[.,]\d+)?\s*(?:min|s\b)|\d+\s*min\s*(?:amrap|emom)/i.test(l)));
 function parseWod(text){
  QRNG.length=0;QCMT=[];QMISS.clear();
- text=String(text).replace(/[’‘´`]/g,"'").replace(/(\d+)'(\d+)'{1,2}/g,(m,a,b)=>(+a*60+ +b)+'s ').replace(/(\d+)'{2}/g,'$1s ').replace(/(\d+(?:[.,]\d+)?)\s*'(?!')/g,'$1 min').replace(/(d[ée]terminer\s+votre\s+\d\s*RM)\s*\n\s*(?=(?:au|sur|à|du)\b)/gi,'$1 ');
+ text=String(text).replace(/\bE(\d?)MON\b/gi,'E$1MOM').replace(/\b(time\s*cap|cap)\s*:\s*/gi,'$1 ').replace(/′/g,"'").replace(/″/g,"''").replace(/[’‘´`]/g,"'").replace(/(\d+)'(\d+)'{1,2}/g,(m,a,b)=>(+a*60+ +b)+'s ').replace(/(\d+)'{2}/g,'$1s ').replace(/(\d+(?:[.,]\d+)?)\s*'(?!')/g,'$1 min').replace(/(d[ée]terminer\s+votre\s+\d\s*RM)\s*\n\s*(?=(?:au|sur|à|du)\b)/gi,'$1 ');
+
+ const PB=[];
+ text=(function(){const L=String(text).split('\n'),out=[],f2=n=>String(n).padStart(2,'0');
+  const SR=/^\s*(?:set|s[ée]rie)\s*(\d+)\s*\((\d+):(\d{2})\)\s*[:\-–]\s*(\d+)\s*(\*)?\s*reps?\s*(?:à|@|a)\s*(\d+(?:[.,]\d+)?)\s*%\s*[–\-—:]\s*(\d+(?:[.,]\d+)?)\s*kg/i;
+  const CU=/^\s*(.+?)\s*:\s*cumuler\s+(\d+)\s*(?:reps?|r[ée]p[ée]titions?)\s*(\/\s*c[ôo]t[ée])?\s*[,.;]?\s*(.*)$/i;
+  const popTitle=()=>{while(out.length&&out[out.length-1].trim()==='')out.pop();
+   if(out.length&&/^s[ée]ries?\s+\d+\s*(?:à|-)\s*\d+/i.test(out[out.length-1].trim()))out.pop();
+   while(out.length&&out[out.length-1].trim()==='')out.pop();
+   const t=out.length&&out[out.length-1].trim().length<=70&&!/^\d/.test(out[out.length-1].trim())?out.pop().trim():'';return t};
+  for(let i=0;i<L.length;i++){
+   if(SR.test(L[i])){
+    let j=i;const rows=[];while(j<L.length&&(SR.test(L[j])||L[j].trim()==='')){const m=SR.exec(L[j]);if(m)rows.push(m);j++}
+    while(j>i&&L[j-1].trim()==='')j--;
+    if(rows.length<2){out.push(L[i]);continue}
+    const title=popTitle();let foot='';{let k=j;while(k<L.length&&L[k].trim()==='')k++;if(k<L.length&&/^\s*\*/.test(L[k])){foot=L[k].trim();j=k+1}}
+    const name=title.replace(/^[A-H]\s*[).]\s*/,'').replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+/g,' ').trim()||'Force';
+    const st=rows.map(m=>+m[2]*60+ +m[3]),cy=st.map((x,k)=>k<st.length-1?st[k+1]-st[k]:null);cy[cy.length-1]=cy.length>1?cy[cy.length-2]:150;
+    const num=x=>parseFloat(String(x).replace(',','.'));
+    const ests=rows.map(m=>num(m[7])/(num(m[6])/100)).sort((a,b)=>a-b),med=ests[Math.floor(ests.length/2)];
+    const hit=rmFind(name),ref=hit?rmCur(hit).kg:Math.round(med*2)/2;
+    const lines=rows.map((m,k)=>m[4]+'@'+num(m[6])+'/'+Math.floor(cy[k]/60)+':'+f2(cy[k]%60)+'='+num(m[7]));
+    const nn=[];if(!hit)nn.push('1RM de « '+name+' » non trouvé : j’ai déduit '+String(ref).replace('.',',')+' kg du tableau (les charges écrites sont gardées telles quelles). Mets-le dans « Mes 1RM » pour le suivre.');
+    if(rows.some(m=>m[5])||foot)nn.push((foot||'Reps marquées * : à vérifier avec le coach.').replace(/^\*\s*/,'* ').slice(0,260));
+    PB.push({b:newBlock('force',{style:'tech',load:'reference',lift:name,name,ref,pct:lines.join('\n'),warm:false,every:150,sets:lines.length}),n:nn});
+    out.push('','§PB'+(PB.length-1)+'§','');i=j-1;continue}
+   const cm=CU.exec(L[i]);
+   if(cm&&!/^\s*(?:rest|repos)/i.test(cm[1])){
+    const title=popTitle(),mn=/~\s*(\d+)\s*min/i.exec(title);let cue='',j=i;{let k=i+1;while(k<L.length&&L[k].trim()==='')k++;if(k<L.length&&!/\d/.test(L[k])&&L[k].trim().length<160&&!/^\s*[A-H]\s*[).]/.test(L[k])){cue=L[k].trim();j=k}}
+    const mv=cm[1].replace(/\s+/g,' ').trim(),gt='Cumuler '+cm[2]+' reps'+(cm[3]?' / côté':'')+(cm[4]?' · '+cm[4].replace(/[.\s]+$/,''):'')+(cue?' · '+cue.replace(/[.\s]+$/,''):'');
+    PB.push({b:newBlock('force',{style:'tech',load:'bw',lift:mv,name:mv,sets:1,workReps:+cm[2],goalText:gt,workSec:mn?+mn[1]*60:300,timing:'common',commonRest:0}),n:[]});
+    out.push('','§PB'+(PB.length-1)+'§','');i=j;continue}
+   out.push(L[i])}
+  return out.join('\n')})();
  let secs=[];let cur={pre:[],hdr:null,body:[]};
  const flush=()=>{if(cur.hdr||cur.pre.length||cur.body.length)secs.push(cur);cur={pre:[],hdr:null,body:[]}};
  const rawLines=[];{let acc='',dp=0;for(const ln of String(text).replace(/\r/g,'').split('\n')){if(dp>0&&ln.trim()===''){rawLines.push(acc);acc='';dp=0;rawLines.push(ln);continue}acc=acc?acc+' '+ln.trim():ln;dp=(acc.match(/\(/g)||[]).length-(acc.match(/\)/g)||[]).length;if(dp<=0){rawLines.push(acc);acc='';dp=0}}if(acc)rawLines.push(acc)}
  for(const raw of rawLines){
   const l=qClean(raw);
   if(!l){flush();continue}
+  {const pm=/^§PB(\d+)§$/.exec(l);if(pm){flush();secs.push({pre:[],hdr:null,body:[],pb:+pm[1]});continue}}
   if(/^(?:workout|wod|s[ée]ance|session)\s*:?$/i.test(l)||/completed by/i.test(l)||/^[A-Za-z]{3},\s*[A-Za-z]{3}\s+\d/.test(l))continue;
   if(/^[A-Ha-h]\s*[).:]?$/.test(l)){flush();continue}
   {const rt=/d[ée]terminer\s+votre\s+(\d)\s*RM\s+(?:au|sur|à|du)\s+(.+)$/i.exec(l);if(rt){flush();secs.push({pre:[],hdr:null,body:[],rmTest:{rm:+rt[1],lift:rt[2]}});continue}
    const tr=/^transition\b[\s\-–:]*(.*)$/i.exec(l);if(tr){flush();if(/[ée]chauff/i.test(tr[1]))secs.push({pre:[],hdr:null,body:[],warmT:tr[1].replace(/^[ée]chauffement\s*/i,'')});continue}
-   const dt=/^\s*(?:[A-H]\d?\.\s+|Partie\s*\d+\.?\s+)(\S.*)$/i.exec(raw);if(dt){flush();const rest=qClean(dt[1]);if(qHdr(rest)&&qRest(rest)==null)cur.hdr=rest;else{cur.pre.push(rest);cur.lt=true}continue}}
+   const dt=/^\s*(?:[A-H]\d?[.)]\s+|Partie\s*\d+\.?\s+)(\S.*)$/i.exec(raw);if(dt){flush();const rest=qClean(dt[1]);if(qHdr(rest)&&qRest(rest)==null)cur.hdr=rest;else{cur.pre.push(rest);cur.lt=true}continue}}
   {const ls=secs[secs.length-1];if(/^\s*[A-DÀ][:)]\s/.test(raw)&&cur.hdr===null&&!cur.pre.length&&ls&&ls.hdr&&!ls.body.length&&/emom|every|toutes/i.test(ls.hdr)){secs.pop();cur=ls}}
   if(/^\s*[A-DÀ][:)]\s/.test(raw)&&cur.hdr&&/emom|every|toutes/i.test(cur.hdr)){cur.alt=true;cur.body.push(l);continue}
   const lt=/^\s*([A-H]|[b-h](?=\s{2,}))\s+(?!(?:la|le|les|un|une|ce|cette|chaque|et|ou|toi)\b|l')(\S.*)$/.exec(raw);
@@ -895,6 +930,7 @@ function parseWod(text){
   if(pm&&cur.hdr!==null&&qHdr(pm[1])){const pre=cur.pre.slice();flush();cur.pre=pre;cur.hdr=pm[1];continue}
   if(cur.hdr!==null&&/amrap/i.test(cur.hdr)&&cur.body.length&&/^\d+\s*(?:rounds?|tours?)$/i.test(l)){(cur.extra=cur.extra||[]).push(l);continue}
   const seqL=cur.hdr!==null&&/^\d+\s*(?:rounds?|tours?)\s*$/i.test(cur.hdr)&&/^\d+\s*(?:rounds?|tours?)\s+(?!for\s*time|amrap|emom|rft)\S/i.test(l);
+  if(cur.hdr!==null&&cur.body.length&&/^\d+\s*(?:rounds?|tours?)$/i.test(l)&&/e\d?mom/i.test(cur.hdr)&&cur.body.some(x=>/^(?:min(?:ute)?\s*\d+)\s*[:\-–)]/i.test(x))){cur.body.push(l);continue}
   if(qHdr(l)&&qRest(l)==null&&!seqL){if(cur.hdr!==null){const pre0=cur.pre.slice(),lt0=cur.lt;flush();if(pre0.length){cur.pre=pre0;cur.lt=lt0}}cur.hdr=l}
   else if(cur.hdr===null)cur.pre.push(l);else cur.body.push(l);
  }
@@ -928,8 +964,9 @@ function parseWod(text){
  const blocks=[],notes=[];let lastTitle='',prevBlk=false;
  for(const sec of secs){
   if(!sec.hdr){
+   if(sec.pb!=null){blocks.push(PB[sec.pb].b);PB[sec.pb].n.forEach(x=>notes.push(x));prevBlk=true;continue}
    if(sec.rmTest){const lift=sec.rmTest.lift.replace(/\s*\(.*?\)/g,'').replace(/\s+(?:sans rebond|en partant).*$/i,'').replace(/[.\s]+$/,'').replace(/^le\s+/i,'').trim(),hit=rmFind(lift),ref=hit?rmCur(hit).kg:100;
-    blocks.push(newBlock('force',{style:'pr',lift,name:lift+' · '+sec.rmTest.rm+'RM',rm:sec.rmTest.rm,ref,goal:ref+2.5,load:'reference',warm:false,min:20}));
+    blocks.push(newBlock('force',{style:'pr',lift,name:lift+' · '+sec.rmTest.rm+'RM',rm:sec.rmTest.rm,ref,goal:ref+2.5,_ag:ref+2.5,load:'reference',warm:false,min:20}));
     notes.push('« '+lift+' » : recherche de '+sec.rmTest.rm+'RM (20 min)'+(hit?' · record actuel '+ref+' kg':' · record inconnu : 100 kg par défaut, règle-le dans le bloc')+'.');prevBlk=true;continue}
    if(sec.warmT!==undefined){blocks.push(newBlock('force',{style:'free',min:10,name:'Échauffement'+(sec.warmT?' · '+sec.warmT:'')}));prevBlk=true;continue}
    {const L0=sec.pre.concat(sec.body);
@@ -947,7 +984,7 @@ function parseWod(text){
    const all=sec.pre.concat(sec.body),rmL=all.find(x=>/\b1\s*rm\b|\brm\s*du\s*jour|\bpr\b/i.test(x));
    if(rmL&&sec.pre.length){
     const lift=sec.pre[0].replace(/\s+/g,' ').trim(),hit=rmFind(lift),ref=hit?rmCur(hit).kg:100,mn=/(\d+)\s*(?:min|')/i.exec(rmL);
-    const b=newBlock('force',{style:'pr',lift,name:lift+' · 1RM',rm:1,ref,goal:ref+2.5,load:'reference',warm:false,min:mn?+mn[1]:20,goalText:rmL.slice(0,90)});
+    const b=newBlock('force',{style:'pr',lift,name:lift+' · 1RM',rm:1,ref,goal:ref+2.5,_ag:ref+2.5,load:'reference',warm:false,min:mn?+mn[1]:20,goalText:rmL.slice(0,90)});
     blocks.push(b);notes.push('« '+lift+' » : recherche de 1RM'+(mn?' en '+mn[1]+' min':'')+(hit?' · record actuel '+ref+' kg, objectif '+(ref+2.5)+' kg (à régler)':' · record inconnu : mets ton 1RM dans « Mes 1RM » ou règle-le dans le bloc')+'.');lastTitle=lift;continue}
    if(all.every(x=>!/^\d/.test(x)||cmtL(x))){prevBlk=false;QCMT.push(...all);continue}
    notes.push('Non compris : '+all.join(' / ').slice(0,80));continue}
